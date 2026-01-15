@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Iron Pro Max</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --card: #1c1c1e;
+            --card-light: #2c2c2e;
+            --primary: #B2F35F;
+            --primary-dim: rgba(178, 243, 95, 0.15);
+            --danger: #FF453A;
+            --text: #ffffff;
+            --text-sec: #8e8e93;
+            --radius-lg: 22px;
+            --radius-md: 14px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            background: var(--bg); color: var(--text); 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0; padding: 20px; padding-bottom: calc(40px + env(safe-area-inset-bottom));
+            line-height: 1.4;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Typography */
+        h1 { font-size: 34px; font-weight: 800; letter-spacing: -1px; margin: 10px 0 20px 0; }
+        h2 { font-size: 22px; font-weight: 700; margin: 25px 0 12px 0; display: flex; align-items: center; gap: 8px; }
+        .subtitle { color: var(--text-sec); text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; }
+
+        /* Cards & Components */
+        .card { background: var(--card); padding: 20px; border-radius: var(--radius-lg); margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.05); transition: transform 0.2s; }
+        .card:active { transform: scale(0.98); }
+        
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .stat-item { background: var(--card); padding: 15px; border-radius: var(--radius-md); text-align: left; }
+        .stat-val { display: block; font-size: 22px; font-weight: 800; color: var(--primary); }
+        .stat-lab { font-size: 11px; color: var(--text-sec); font-weight: 600; }
+
+        /* Training UI */
+        .ex-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+        .ex-name { font-size: 19px; font-weight: 700; color: var(--primary); max-width: 80%; }
+        
+        .set-row { 
+            display: grid; grid-template-columns: 35px 1fr 1fr 45px; gap: 10px; 
+            align-items: center; padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.05);
+        }
+        .set-num { font-size: 13px; font-weight: 700; color: var(--text-sec); background: var(--card-light); width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        
+        input { 
+            background: var(--card-light); border: 2px solid transparent; color: #fff; 
+            padding: 12px 5px; border-radius: var(--radius-md); font-size: 17px; 
+            font-weight: 700; text-align: center; width: 100%; transition: 0.2s;
+        }
+        input:focus { border-color: var(--primary); background: #000; outline: none; }
+        input::placeholder { color: #444; }
+
+        .prev-badge { font-size: 11px; color: var(--text-sec); margin-top: 4px; display: block; font-weight: 500; }
+
+        /* Buttons */
+        .btn { 
+            background: var(--primary); color: #000; border: none; padding: 18px; 
+            border-radius: var(--radius-md); width: 100%; font-weight: 800; font-size: 17px; 
+            cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-sec { background: var(--card-light); color: #fff; }
+        .btn-add { background: var(--primary-dim); color: var(--primary); padding: 12px; font-size: 14px; margin-top: 10px; }
+        .btn-ghost { background: transparent; color: var(--danger); font-size: 14px; font-weight: 600; }
+
+        /* Nav & Header */
+        .top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; position: sticky; top: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(15px); z-index: 10; padding: 10px 0; }
+        .timer-display { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 20px; color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div id="homePage">
+        <span class="subtitle">Привет, Атлет</span>
+        <h1>Iron Pro Max</h1>
+        
+        <div class="stats-grid">
+            <div class="stat-item">
+                <span class="stat-lab">ТРЕНИРОВКИ</span>
+                <span id="stat-count" class="stat-val">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-lab">ОБЪЕМ (КГ)</span>
+                <span id="stat-vol" class="stat-val">0</span>
+            </div>
+        </div>
+
+        <h2>🎯 Твои планы</h2>
+        <div id="quick-start-list"></div>
+
+        <h2 style="margin-top:40px">📜 История</h2>
+        <div id="history-list"></div>
+
+        <div style="margin-top:30px">
+            <button class="btn btn-sec" onclick="navigate('editorPrograms')">⚙️ Редактор программ</button>
+            <button class="btn btn-sec" style="margin-top:10px" onclick="navigate('backupPage')">📦 Управление данными</button>
+        </div>
+    </div>
+
+    <div id="workoutPage" class="hidden">
+        <div class="top-nav">
+            <div onclick="abortWorkout()" style="color:var(--danger); font-weight:600">Отмена</div>
+            <div id="workoutTimer" class="timer-display">00:00</div>
+            <div onclick="finishWorkout()" style="color:var(--primary); font-weight:700">Завершить</div>
+        </div>
+        <div id="workout-ui"></div>
+    </div>
+
+    <div id="editorPrograms" class="hidden">
+        <div class="top-nav"><div onclick="navigate('homePage')">← Назад</div></div>
+        <h1>Настройка</h1>
+        <div id="editor-ui"></div>
+        <button class="btn" onclick="addProgram()">+ Новая программа</button>
+    </div>
+
+    <div id="backupPage" class="hidden">
+        <div class="top-nav"><div onclick="navigate('homePage')">← Назад</div></div>
+        <h1>Данные</h1>
+        <div class="card">
+            <p class="subtitle">Перенос данных</p>
+            <button class="btn" onclick="exportData()">💾 Экспорт в файл</button>
+            <input type="file" id="fileImport" class="hidden" onchange="importData(this)">
+            <button class="btn btn-sec" style="margin-top:12px" onclick="document.getElementById('fileImport').click()">📂 Импорт файла</button>
+        </div>
+    </div>
+
+<script>
+/* ================= КОНФИГУРАЦИЯ И ДАННЫЕ ================= */
+const DB_NAME = "IronProMax_DB";
+let store = JSON.parse(localStorage.getItem(DB_NAME)) || {
+    programs: [
+        { id: 1, name: "🏆 Золотой Сплит", days: [
+            { id: 11, group: "Грудь / Трицепс", exercises: ["Жим штанги лежа", "Жим гантелей (наклон)", "Разводка", "Брусья"] },
+            { id: 12, group: "Спина / Бицепс", exercises: ["Подтягивания", "Тяга штанги", "Тяга блока", "Молотки"] }
+        ]},
+        { id: 2, name: "⚡️ Full Body", days: [
+            { id: 21, group: "База", exercises: ["Приседания", "Жим лежа", "Становая тяга", "Армейский жим"] }
+        ]}
+    ],
+    history: [
+        { id: 1, name: "Грудь / Трицепс", date: Date.now() - 172800000, vol: 3200, exercises: [
+            { name: "Жим штанги лежа", sets: [{w:60, r:12}, {w:70, r:10}, {w:70, r:8}] }
+        ]}
+    ]
+};
+
+const save = () => localStorage.setItem(DB_NAME, JSON.stringify(store));
+let activeWorkout = null;
+let timerInt = null;
+
+/* ================= НАВИГАЦИЯ ================= */
+function navigate(pageId) {
+    document.querySelectorAll('body > div[id]').forEach(div => div.classList.add('hidden'));
+    document.getElementById(pageId).classList.remove('hidden');
+    window.scrollTo(0,0);
+    if(pageId === 'homePage') renderHome();
+    if(pageId === 'editorPrograms') renderEditor();
+}
+
+/* ================= ГЛАВНАЯ ================= */
+function renderHome() {
+    // Статистика
+    const totalVol = store.history.reduce((a, b) => a + (b.vol || 0), 0);
+    document.getElementById('stat-count').innerText = store.history.length;
+    document.getElementById('stat-vol').innerText = totalVol.toLocaleString();
+
+    // Планы
+    const qsList = document.getElementById('quick-start-list');
+    qsList.innerHTML = store.programs.flatMap(p => p.days.map(d => `
+        <div class="card" onclick="startWorkout(${p.id}, ${d.id})">
+            <span class="subtitle">${p.name}</span>
+            <div style="font-size:20px; font-weight:800; margin-top:4px">${d.group}</div>
+        </div>
+    `)).join('');
+
+    // История
+    const hList = document.getElementById('history-list');
+    hList.innerHTML = store.history.slice().reverse().slice(0, 5).map(h => `
+        <div class="card" style="padding:15px; border-left: 4px solid var(--primary)">
+            <div style="display:flex; justify-content:space-between; align-items:center">
+                <span style="font-weight:700">${h.name}</span>
+                <span style="color:var(--primary); font-weight:800">${h.vol} кг</span>
+            </div>
+            <div class="subtitle" style="margin-top:5px; font-size:9px">${new Date(h.date).toLocaleDateString()}</div>
+        </div>
+    `).join('');
+}
+
+/* ================= ТРЕНИРОВКА ================= */
+function startWorkout(pid, did) {
+    const prog = store.programs.find(p => p.id === pid);
+    const day = prog.days.find(d => d.id === did);
+    
+    // Поиск прошлой тренировки для прогрессии
+    const lastWorkout = store.history.slice().reverse().find(h => h.name === day.group);
+
+    activeWorkout = {
+        name: day.group,
+        start: Date.now(),
+        exercises: day.exercises.map(exName => {
+            const prevEx = lastWorkout ? lastWorkout.exercises.find(e => e.name === exName) : null;
+            return {
+                name: exName,
+                sets: prevEx ? prevEx.sets.map(s => ({...s})) : [{w:'', r:''}],
+                prev: prevEx ? prevEx.sets : null
+            };
+        })
+    };
+
+    navigate('workoutPage');
+    renderWorkout();
+    startTimer();
+}
+
+function renderWorkout() {
+    const ui = document.getElementById('workout-ui');
+    ui.innerHTML = `<h1>${activeWorkout.name}</h1>` + activeWorkout.exercises.map((ex, ei) => `
+        <div class="card">
+            <div class="ex-header">
+                <span class="ex-name">${ex.name}</span>
+            </div>
+            ${ex.sets.map((s, si) => `
+                <div class="set-row">
+                    <div class="set-num">${si+1}</div>
+                    <div>
+                        <input type="number" placeholder="кг" value="${s.w}" oninput="activeWorkout.exercises[${ei}].sets[${si}].w=this.value">
+                        <span class="prev-badge">${ex.prev && ex.prev[si] ? 'Было: '+ex.prev[si].w : '—'}</span>
+                    </div>
+                    <div>
+                        <input type="number" placeholder="раз" value="${s.r}" oninput="activeWorkout.exercises[${ei}].sets[${si}].r=this.value">
+                        <span class="prev-badge">${ex.prev && ex.prev[si] ? 'Было: '+ex.prev[si].r : '—'}</span>
+                    </div>
+                    <button class="btn-ghost" onclick="delSet(${ei},${si})">✕</button>
+                </div>
+            `).join('')}
+            <button class="btn btn-add" onclick="addSet(${ei})">+ Подход</button>
+        </div>
+    `).join('');
+}
+
+function addSet(ei) { 
+    const sets = activeWorkout.exercises[ei].sets;
+    const last = sets[sets.length-1];
+    sets.push({w: last.w, r: last.r}); 
+    renderWorkout(); 
+}
+
+function delSet(ei, si) { 
+    if(activeWorkout.exercises[ei].sets.length > 1) {
+        activeWorkout.exercises[ei].sets.splice(si, 1);
+        renderWorkout();
+    }
+}
+
+function finishWorkout() {
+    let totalVol = 0;
+    activeWorkout.exercises.forEach(ex => {
+        ex.sets.forEach(s => totalVol += (parseFloat(s.w) * parseFloat(s.r) || 0));
+    });
+
+    store.history.push({
+        id: Date.now(),
+        name: activeWorkout.name,
+        date: Date.now(),
+        vol: totalVol,
+        exercises: activeWorkout.exercises
+    });
+
+    save();
+    clearInterval(timerInt);
+    navigate('homePage');
+    alert(`Отлично! Твой объем: ${totalVol} кг`);
+}
+
+function startTimer() {
+    let sec = 0;
+    clearInterval(timerInt);
+    timerInt = setInterval(() => {
+        sec++;
+        const m = Math.floor(sec/60);
+        const s = sec%60;
+        document.getElementById('workoutTimer').innerText = `${m}:${s<10?'0'+s:s}`;
+    }, 1000);
+}
+
+function abortWorkout() { if(confirm("Выйти без сохранения?")) { clearInterval(timerInt); navigate('homePage'); } }
+
+/* ================= РЕДАКТОР ================= */
+function renderEditor() {
+    const ui = document.getElementById('editor-ui');
+    ui.innerHTML = store.programs.map((p, pi) => `
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center">
+                <b style="font-size:18px">${p.name}</b>
+                <span style="color:var(--danger)" onclick="delProg(${pi})">Удалить</span>
+            </div>
+            <div style="margin-top:15px">
+                ${p.days.map((d, di) => `
+                    <div style="background:var(--card-light); padding:12px; border-radius:10px; margin-bottom:8px; display:flex; justify-content:space-between">
+                        <span>${d.group} (${d.exercises.length})</span>
+                        <span style="color:var(--primary)" onclick="editDay(${pi}, ${di})">Правка</span>
+                    </div>
+                `).join('')}
+            </div>
+            <button class="btn btn-add" onclick="addDay(${pi})">+ Добавить тренировку</button>
+        </div>
+    `).join('');
+}
+
+function addProgram() {
+    const n = prompt("Название программы:");
+    if(n) { store.programs.push({id:Date.now(), name:n, days:[]}); save(); renderEditor(); }
+}
+
+function delProg(pi) { if(confirm("Удалить всю программу?")) { store.programs.splice(pi,1); save(); renderEditor(); } }
+
+function addDay(pi) {
+    const n = prompt("Название тренировки (напр. Спина):");
+    if(n) { store.programs[pi].days.push({id:Date.now(), group:n, exercises:[]}); save(); renderEditor(); }
+}
+
+function editDay(pi, di) {
+    const day = store.programs[pi].days[di];
+    const newEx = prompt("Список упражнений через запятую:", day.exercises.join(", "));
+    if(newEx !== null) {
+        day.exercises = newEx.split(",").map(s => s.trim()).filter(s => s !== "");
+        save();
+        renderEditor();
+    }
+}
+
+/* ================= ДАННЫЕ ================= */
+function exportData() {
+    const blob = new Blob([JSON.stringify(store)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `iron-pro-backup-${new Date().toLocaleDateString()}.json`;
+    a.click();
+}
+
+function importData(input) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const data = JSON.parse(e.target.result);
+            if(data.programs && data.history) {
+                store = data;
+                save();
+                location.reload();
+            }
+        } catch(err) { alert("Ошибка файла!"); }
+    };
+    reader.readAsText(input.files[0]);
+}
+
+// Поехали!
+renderHome();
+</script>
+</body>
+</html>
